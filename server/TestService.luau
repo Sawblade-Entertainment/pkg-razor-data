@@ -1,7 +1,7 @@
-RazorData = use "razordata"
-HttpService = use "HttpService"
-DataStoreService = use "DataStoreService"
-Players = use "Players"
+local RazorData = use "razordata"
+local HttpService = use "HttpService"
+local DataStoreService = use "DataStoreService"
+local Players = use "Players"
 
 local S = RazorData.Serializer
 local M = RazorData.Migrations
@@ -27,7 +27,7 @@ local function describe(name: string)
     log(`-- {name}`)
 end
 
-local function test(name: string, fn: () -> ())
+local function test(name: string, fn: () -> ...any)
     local started = os.clock()
     local ok, err = xpcall(fn, debug.traceback)
     local ms = math.round((os.clock() - started) * 1000)
@@ -65,7 +65,7 @@ local function expectEq(actual: any, expected: any, label: string)
     end
 end
 
-local function expectError(fn: () -> any, contains: string, label: string)
+local function expectError(fn: () -> ...any, contains: string, label: string)
     local ok, err = pcall(fn)
     if ok then
         error(`{label}: expected an error containing {fmt(contains)}`, 2)
@@ -108,7 +108,8 @@ local function serializerTests()
 
     test("passes through nil, booleans, strings and finite numbers", function()
         expectEq(S.Encode(nil), nil, "nil")
-        for _, v in { true, false, "", "héllo ✓", 0, -12.75, 123456789 } do
+        local values: { any } = { true, false, "", "héllo ✓", 0, -12.75, 123456789 }
+        for _, v in values do
             expectEq(roundTrip(v), v, fmt(v))
         end
     end)
@@ -122,7 +123,7 @@ local function serializerTests()
 
     describe("Serializer: Roblox datatypes")
 
-    local datatypes = {
+    local datatypes: { any } = {
         Vector2.new(1.5, -2),
         Vector3.new(1, 2, 3),
         Vector2int16.new(4, -5),
@@ -161,7 +162,8 @@ local function serializerTests()
     describe("Serializer: tables")
 
     test("round-trips nested arrays and dictionaries", function()
-        local decoded = roundTrip({ list = { 1, "two", { 3 } }, nested = { deep = { flag = true } }, empty = {} })
+        local list: { any } = { 1, "two", { 3 } }
+        local decoded = roundTrip({ list = list, nested = { deep = { flag = true } }, empty = {} })
         expectEq(#decoded.list, 3, "array length")
         expectEq(decoded.list[2], "two", "array value")
         expectEq(decoded.list[3][1], 3, "nested array")
@@ -170,7 +172,8 @@ local function serializerTests()
     end)
 
     test("round-trips sparse arrays and non-string keys", function()
-        local decoded = roundTrip({ [1] = "a", [5] = "b", [2.5] = "half", [true] = "yes", key = "k" })
+        local mixed: { [any]: string } = { [1] = "a", [5] = "b", [2.5] = "half", [true] = "yes", key = "k" }
+        local decoded = roundTrip(mixed)
         expectEq(decoded[1], "a", "[1]")
         expectEq(decoded[5], "b", "[5]")
         expectEq(decoded[2.5], "half", "[2.5]")
@@ -409,11 +412,14 @@ local function freshKey(name: string): string
 end
 
 local function newStore(overrides: { [string]: any }?)
-    local config = { Name = STORE_NAME, Template = { Coins = 0, Settings = { Music = true } }, LoadRetries = 1, RetryDelay = 0 }
-    for k, v in overrides or {} do
-        config[k] = v
+    local config: { [string]: any } =
+        { Name = STORE_NAME, Template = { Coins = 0, Settings = { Music = true } }, LoadRetries = 1, RetryDelay = 0 }
+    if overrides then
+        for k, v in overrides do
+            config[k] = v
+        end
     end
-    return RazorData.new(config)
+    return RazorData.new(config :: any)
 end
 
 local function record(fields: { [string]: any }): any
@@ -438,7 +444,7 @@ local function fakePlayer(): any
         self.InGame = false
     end
     function fake:IsDescendantOf(ancestor: Instance): boolean
-        return self.InGame and ancestor == Players
+        return self.InGame == true and ancestor == Players
     end
     return fake
 end
@@ -543,7 +549,7 @@ local function storeTests(available: boolean)
 
     test("concurrent loads of one key share a profile", function()
         local key = freshKey("concurrent")
-        local results = {}
+        local results: { any } = {}
         for i = 1, 2 do
             task.spawn(function()
                 results[i] = store:LoadProfile(key)
@@ -574,7 +580,7 @@ local function storeTests(available: boolean)
     end)
 
     test("Release unlocks and deactivates the profile", function()
-        local profile = store:GetProfile(persistKey)
+        local profile = store:GetProfile(persistKey) :: any
         expect(profile, "profile from previous test missing")
         local reason = watchReleased(profile)
         expect(profile:Release(), "Release returned false")
@@ -624,11 +630,11 @@ local function storeTests(available: boolean)
         local migrating = newStore({
             Template = { Coins = 0, Inventory = {}, Level = 1 },
             Migrations = {
-                function(d)
+                function(d: any)
                     d.Coins = d.Gold or 0
                     d.Gold = nil
                 end,
-                function(d)
+                function(d: any)
                     d.Inventory = d.Inventory or {}
                 end,
             },
@@ -765,7 +771,7 @@ local function storeTests(available: boolean)
 
     test("Release with unencodable data unlocks and keeps the last save", function()
         local key = `{RUN_ID}-encode`
-        local profile = store:GetProfile(key)
+        local profile = store:GetProfile(key) :: any
         expect(profile, "profile from previous test missing")
         profile.Data.Callback = function() end
         profile.Data.Coins = 4

@@ -15,7 +15,7 @@ local RECORD_MARK = "__rzRecord"
 export type Config = {
     Name: string,
     Template: { [any]: any },
-    Migrations: { (data: any) -> any }?,
+    Migrations: { (data: any) -> ...any }?, -- each step may mutate and/or return the data
     Scope: string?,
     AutoSaveInterval: number?, -- seconds (default 60)
     LockTimeout: number?, -- seconds before a lock is considered dead (default 1800)
@@ -143,17 +143,17 @@ end
 
 -- Loads and session-locks a profile. Returns profile or nil, errorMessage.
 function Store:LoadProfile(key: string | number): (any?, string?)
-    key = tostring(key)
+    local id = tostring(key)
     -- Concurrent loads of the same key wait for the first one instead of building a second profile.
-    while self._loading[key] do
+    while self._loading[id] do
         task.wait()
     end
-    if self.Profiles[key] then
-        return self.Profiles[key], nil
+    if self.Profiles[id] then
+        return self.Profiles[id], nil
     end
-    self._loading[key] = true
-    local ok, profile, err = pcall(self._loadProfile, self, key)
-    self._loading[key] = nil
+    self._loading[id] = true
+    local ok, profile, err = pcall(self._loadProfile, self, id)
+    self._loading[id] = nil
     if not ok then
         return nil, tostring(profile)
     end
@@ -254,7 +254,9 @@ end
 -- Optional: wire up player join/leave automatically. Kicks players whose data can't load.
 function Store:BindPlayers(onLoaded: ((Player, any) -> ())?)
     for _, p in Players:GetPlayers() do
-        task.spawn(self._playerJoined, self, p, onLoaded)
+        task.spawn(function()
+            self:_playerJoined(p, onLoaded)
+        end)
     end
     Players.PlayerAdded:Connect(function(player)
         self:_playerJoined(player, onLoaded)

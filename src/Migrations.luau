@@ -3,7 +3,7 @@
 local Migrations = {}
 Migrations.__index = Migrations
 
-function Migrations.new(steps: { (any) -> any })
+function Migrations.new(steps: { (any) -> ...any })
     for i = 1, #steps do
         assert(type(steps[i]) == "function", `Migration {i} must be a function`)
     end

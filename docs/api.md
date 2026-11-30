@@ -24,7 +24,7 @@ The [migrations](migrations.md#using-the-migrator-directly) module: `new`, `Run`
 type Config = {
     Name: string,
     Template: { [any]: any },
-    Migrations: { (data: any) -> any }?,
+    Migrations: { (data: any) -> ...any }?,
     Scope: string?,
     AutoSaveInterval: number?,
     LockTimeout: number?,
@@ -196,7 +196,7 @@ Adds properties to save for a class and its subclasses. See [Adding properties](
 ### Migrations.new
 
 ```lua
-Migrations.new(steps: { (data: any) -> any }): Migrator
+Migrations.new(steps: { (data: any) -> ...any }): Migrator
 ```
 
 Creates a migrator. `migrator.Latest` is `#steps`.

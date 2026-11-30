@@ -61,14 +61,46 @@ local function b64decode(s: string): string
 end
 
 ---------------------------------------------------------------- Roblox datatypes
-reg("Vector2", function(v) return { v.X, v.Y } end, function(t) return Vector2.new(t[1], t[2]) end)
-reg("Vector3", function(v) return { v.X, v.Y, v.Z } end, function(t) return Vector3.new(t[1], t[2], t[3]) end)
-reg("Vector2int16", function(v) return { v.X, v.Y } end, function(t) return Vector2int16.new(t[1], t[2]) end)
-reg("Vector3int16", function(v) return { v.X, v.Y, v.Z } end, function(t) return Vector3int16.new(t[1], t[2], t[3]) end)
-reg("CFrame", function(v) return { v:GetComponents() } end, function(t) return CFrame.new(table.unpack(t)) end)
-reg("Color3", function(v) return { v.R, v.G, v.B } end, function(t) return Color3.new(t[1], t[2], t[3]) end)
-reg("BrickColor", function(v) return v.Number end, function(n) return BrickColor.new(n) end)
-reg("UDim", function(v) return { v.Scale, v.Offset } end, function(t) return UDim.new(t[1], t[2]) end)
+reg("Vector2", function(v)
+    return { v.X, v.Y }
+end, function(t)
+    return Vector2.new(t[1], t[2])
+end)
+reg("Vector3", function(v)
+    return { v.X, v.Y, v.Z }
+end, function(t)
+    return Vector3.new(t[1], t[2], t[3])
+end)
+reg("Vector2int16", function(v)
+    return { v.X, v.Y }
+end, function(t)
+    return Vector2int16.new(t[1], t[2])
+end)
+reg("Vector3int16", function(v)
+    return { v.X, v.Y, v.Z }
+end, function(t)
+    return Vector3int16.new(t[1], t[2], t[3])
+end)
+reg("CFrame", function(v)
+    return { v:GetComponents() }
+end, function(t)
+    return CFrame.new(table.unpack(t))
+end)
+reg("Color3", function(v)
+    return { v.R, v.G, v.B }
+end, function(t)
+    return Color3.new(t[1], t[2], t[3])
+end)
+reg("BrickColor", function(v)
+    return v.Number
+end, function(n)
+    return BrickColor.new(n)
+end)
+reg("UDim", function(v)
+    return { v.Scale, v.Offset }
+end, function(t)
+    return UDim.new(t[1], t[2])
+end)
 reg("UDim2", function(v)
     return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset }
 end, function(t)
@@ -79,7 +111,11 @@ reg("Rect", function(v)
 end, function(t)
     return Rect.new(t[1], t[2], t[3], t[4])
 end)
-reg("NumberRange", function(v) return { v.Min, v.Max } end, function(t) return NumberRange.new(t[1], t[2]) end)
+reg("NumberRange", function(v)
+    return { v.Min, v.Max }
+end, function(t)
+    return NumberRange.new(t[1], t[2])
+end)
 reg("NumberSequence", function(v)
     local out = {}
     for _, k in v.Keypoints do
@@ -111,7 +147,11 @@ reg("EnumItem", function(v)
 end, function(t)
     return (Enum :: any)[t[1]][t[2]]
 end)
-reg("Enum", function(v) return tostring(v) end, function(s) return (Enum :: any)[s] end)
+reg("Enum", function(v)
+    return tostring(v)
+end, function(s)
+    return (Enum :: any)[s]
+end)
 reg("DateTime", function(v)
     return v.UnixTimestampMillis
 end, function(n)
@@ -239,7 +279,7 @@ local function encodeInstance(inst: Instance, seen)
     return { C = inst.ClassName, N = inst.Name, P = props, A = attrs, T = inst:GetTags(), K = children }
 end
 
-local function decodeInstance(t): Instance?
+local function decodeInstance(t: any): Instance?
     -- Non-creatable or since-removed classes are skipped so one bad instance can't block the whole profile.
     local ok, inst = pcall(Instance.new, t.C)
     if not ok then
@@ -308,7 +348,7 @@ function encode(value: any, seen: { [any]: boolean }): any
         end
         assert(not seen[value], "Cannot serialize cyclic table")
         seen[value] = true
-        local out
+        local out: any
         if isArray(value) then
             out = table.create(#value)
             for i, v in value do
